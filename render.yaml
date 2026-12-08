@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: kino-anime-vip-bot
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -u bot.py
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: BOT_TOKEN
+        sync: false
+      - key: OWNER_ID
+        value: "8611287089"
+      - key: AUTO_TUNNEL
+        value: "0"
+      - key: DROP_PENDING_UPDATES
+        value: "1"
