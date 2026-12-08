@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kino & Anime VIP</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0b0d14;
+      --surface: #141824;
+      --surface-2: #1c2233;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f3f5f9;
+      --muted: #9aa4b8;
+      --accent: #7c5cff;
+      --accent-2: #ff4d8d;
+      --gold: #fbbf24;
+      --green: #22c55e;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 0 0 78px 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 13, 20, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 17px;
+      letter-spacing: -0.2px;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .badge.vip {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #111;
+      border: none;
+    }
+    .search-row {
+      display: flex;
+      gap: 8px;
+    }
+    .search-input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn.secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn.gold { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #111; font-weight: 700; }
+    .btn.danger { background: var(--red); }
+    .btn.success { background: var(--green); color: #052e16; }
+    .btn.sm { padding: 7px 11px; font-size: 12.5px; border-radius: 10px; }
+
+    main { padding: 14px; max-width: 780px; margin: 0 auto; }
+
+    .sub-pills {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+    }
+    .pill.adult.active {
+      background: linear-gradient(135deg, #ec4899, #ef4444);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    @media (min-width: 560px) {
+      .grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.15s ease;
+    }
+    .card:active { transform: scale(0.98); }
+    .poster-wrap {
+      position: relative;
+      aspect-ratio: 3 / 4;
+      background: linear-gradient(145deg, #1b2033, #111522);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .poster-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .poster-fallback {
+      font-size: 38px;
+      opacity: 0.75;
+    }
+    .code-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      padding: 3px 8px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .ep-tag {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(124, 92, 255, 0.9);
+      padding: 3px 8px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .card-body {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .panel h3 { margin: 0 0 10px 0; font-size: 16px; }
+
+    .plan-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .plan-card.selected { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+
+    .player-box {
+      width: 100%;
+      border-radius: 14px;
+      background: #000;
+      overflow: hidden;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+    }
+    .player-box video {
+      width: 100%;
+      max-height: 55vh;
+      display: block;
+      background: #000;
+    }
+    .player-fallback {
+      padding: 26px 16px;
+      text-align: center;
+      background: var(--surface-2);
+    }
+
+    .ep-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .ep-btn {
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ep-btn.active {
+      background: var(--accent);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: rgba(15, 18, 28, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 6px 4px 10px 4px;
+    }
+    .nav-item {
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+    .nav-item.active { color: #fff; }
+    .nav-item .ico { font-size: 19px; }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+    }
+    .field {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+    .row-gap { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 99;
+      background: #1e293b;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast hidden"></div>
+
+  <header>
+    <div class="header-top">
+      <div class="brand">🎬 Kino & Anime</div>
+      <span id="userBadge" class="badge">Yuklanmoqda...</span>
+    </div>
+    <div class="search-row" id="searchBar">
+      <input id="searchInput" class="search-input" type="text" placeholder="Kod yoki nom bilan qidirish (masalan: 101)..." />
+      <button class="btn sm" onclick="runSearch()">🔍</button>
+    </div>
+  </header>
+
+  <main id="appRoot">
+    <div class="empty-state">⏳ Yuklanmoqda...</div>
+  </main>
+
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="nav-item active" data-tab="movie" onclick="switchTab('movie')"><span class="ico">🎬</span><span>Kinolar</span></button>
+    <button class="nav-item" data-tab="anime" onclick="switchTab('anime')"><span class="ico">🍥</span><span>Animelar</span></button>
+    <button class="nav-item" data-tab="vip18" onclick="switchTab('vip18')"><span class="ico">🔞</span><span>18+ VIP</span></button>
+    <button class="nav-item" data-tab="favorites" onclick="switchTab('favorites')"><span class="ico">❤️</span><span>Sevimli</span></button>
+    <button class="nav-item" data-tab="vip" onclick="switchTab('vip')"><span class="ico">👑</span><span>VIP</span></button>
+    <button class="nav-item hidden" id="navAdmin" data-tab="admin" onclick="switchTab('admin')"><span class="ico">⚙️</span><span>Admin</span></button>
+  </nav>
+
+  <script>
+    const tg = window.Telegram ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+    const initData = tg ? tg.initData : "";
+
+    const state = {
+      boot: null,
+      tab: "movie",
+      vip18Sub: "vip18_movie",
+      sort: "newest",
+      searchQuery: "",
+      items: [],
+      selectedPlan: null,
+      detail: null,
+      currentEp: 1,
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 2800);
+    }
+
+    function escHtml(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function api(path, opts = {}) {
+      const headers = Object.assign({ "X-Telegram-Init-Data": initData }, opts.headers || {});
+      const res = await fetch(path, Object.assign({}, opts, { headers }));
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw Object.assign(new Error(data.error || "API error"), { status: res.status, data });
+      }
+      return data;
+    }
+
+    async function bootstrap() {
+      try {
+        state.boot = await api("/api/bootstrap");
+        const u = state.boot.user;
+        const badge = document.getElementById("userBadge");
+        if (u.is_admin) {
+          badge.textContent = "🛡 Admin";
+          badge.classList.add("vip");
+          document.getElementById("navAdmin").classList.remove("hidden");
+        } else if (u.is_vip) {
+          badge.textContent = "👑 VIP";
+          badge.classList.add("vip");
+        } else {
+          badge.textContent = "🆓 Oddiy";
+        }
+        render();
+      } catch (err) {
+        document.getElementById("appRoot").innerHTML = `
+          <div class="panel">
+            <h3>⚠️ Telegram ichidan oching</h3>
+            <p style="color:var(--muted);font-size:14px;">
+              Ushbu Mini App xavfsizlik uchun faqat Telegram bot menyusi orqali ochiladi.
+            </p>
+          </div>`;
+      }
+    }
+
+    function switchTab(tab) {
+      state.tab = tab;
+      state.detail = null;
+      state.searchQuery = "";
+      document.getElementById("searchInput").value = "";
+      document.querySelectorAll(".nav-item").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === tab);
+      });
+      render();
+    }
+
+    function runSearch() {
+      state.searchQuery = document.getElementById("searchInput").value.trim();
+      state.detail = null;
+      render();
+    }
+    document.getElementById("searchInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") runSearch();
+    });
+
+    async function render() {
+      const root = document.getElementById("appRoot");
+      if (!state.boot) return;
+
+      // Mandatory subscription gate (VIPs & admins bypass automatically on backend)
+      if (!state.boot.subscription.ok && state.tab !== "vip") {
+        const missingHtml = state.boot.subscription.missing.map(ch =>
+          `<a class="btn secondary" style="width:100%;margin-bottom:8px;text-decoration:none;" href="${escHtml(ch.invite_link)}" target="_blank">📢 ${escHtml(ch.title)}</a>`
+        ).join("");
+        root.innerHTML = `
+          <div class="panel">
+            <h3>📢 Majburiy obuna</h3>
+            <p style="color:var(--muted);font-size:14px;">
+              Bot va katalogdan foydalanish uchun quyidagi kanallarga obuna bo'ling:
+            </p>
+            ${missingHtml}
+            <div class="row-gap" style="margin-top:10px;">
+              <button class="btn success" style="flex:1" onclick="bootstrap()">✅ Obunani tekshirish</button>
+              <button class="btn gold" style="flex:1" onclick="switchTab('vip')">👑 VIP olish</button>
+            </div>
+          </div>`;
+        return;
+      }
+
+      if (state.detail) {
+        renderDetail();
+        return;
+      }
+
+      if (state.tab === "vip") {
+        renderVipTab();
+        return;
+      }
+
+      if (state.tab === "admin") {
+        await renderAdminTab();
+        return;
+      }
+
+      if (state.tab === "vip18" && !state.boot.user.has_vip_access && !state.searchQuery) {
+        root.innerHTML = `
+          <div class="panel" style="text-align:center;padding:28px 16px;">
+            <div style="font-size:44px;margin-bottom:8px;">🔞</div>
+            <h3>18+ VIP Bo'limi qulflangan</h3>
+            <p style="color:var(--muted);font-size:14px;">
+              18+ Kinolar va 18+ Animelar faqat <b>VIP obunachilar</b> uchun ochiq!
+            </p>
+            <button class="btn gold" style="width:100%;margin-top:10px;" onclick="switchTab('vip')">👑 VIP Obuna sotib olish</button>
+          </div>`;
+        return;
+      }
+
+      const category = state.tab === "vip18" ? state.vip18Sub : state.tab;
+      root.innerHTML = `<div class="empty-state">⏳ Yuklanmoqda...</div>`;
+      try {
+        const params = new URLSearchParams({
+          category,
+          sort: state.sort,
+          q: state.searchQuery,
+        });
+        const data = await api("/api/catalog?" + params.toString());
+        state.items = data.items || [];
+        renderCatalogGrid(category);
+      } catch (e) {
+        if (e.status === 403 && e.data?.error === "subscription_required") {
+          await bootstrap();
+        } else {
+          root.innerHTML = `<div class="empty-state">❌ Xatolik yuz berdi</div>`;
+        }
+      }
+    }
+
+    function renderCatalogGrid(category) {
+      const root = document.getElementById("appRoot");
+      let headerHtml = "";
+      if (state.searchQuery) {
+        headerHtml = `<div class="sub-pills"><span class="badge">🔍 "${escHtml(state.searchQuery)}" (${state.items.length} ta)</span><button class="btn sm secondary" onclick="switchTab('${state.tab}')">Tozalash</button></div>`;
+      } else if (state.tab === "vip18") {
+        headerHtml = `
+          <div class="sub-pills">
+            <button class="pill adult ${state.vip18Sub === 'vip18_movie' ? 'active' : ''}" onclick="state.vip18Sub='vip18_movie';render()">🔞 18+ Kinolar</button>
+            <button class="pill adult ${state.vip18Sub === 'vip18_anime' ? 'active' : ''}" onclick="state.vip18Sub='vip18_anime';render()">🔞 18+ Animelar</button>
+          </div>`;
+      } else if (state.tab === "movie" || state.tab === "anime") {
+        headerHtml = `
+          <div class="sub-pills">
+            <button class="pill ${state.sort === 'newest' ? 'active' : ''}" onclick="state.sort='newest';render()">🆕 Yangi</button>
+            <button class="pill ${state.sort === 'views' ? 'active' : ''}" onclick="state.sort='views';render()">🔥 Mashhur</button>
+          </div>`;
+      }
+
+      if (!state.items.length) {
+        root.innerHTML = headerHtml + `<div class="empty-state">😔 Hozircha bu bo'limda kontent yo'q.</div>`;
+        return;
+      }
+
+      const cards = state.items.map(item => {
+        const poster = item.poster_file_id
+          ? `<img src="/api/file/poster/${item.id}?initData=${encodeURIComponent(initData)}" loading="lazy" alt="" />`
+          : `<div class="poster-fallback">${item.category.includes('anime') ? '🍥' : '🎬'}</div>`;
+        const epBadge = item.episode_count > 1 ? `<span class="ep-tag">${item.episode_count} qism</span>` : "";
+        return `
+          <div class="card" onclick="openMedia(${item.id})">
+            <div class="poster-wrap">
+              ${poster}
+              <span class="code-tag">#${escHtml(item.code)}</span>
+              ${epBadge}
+            </div>
+            <div class="card-body">
+              <div class="card-title">${escHtml(item.title)}</div>
+              <div class="card-meta">👁 ${item.views || 0} ko'rish</div>
+            </div>
+          </div>`;
+      }).join("");
+
+      root.innerHTML = headerHtml + `<div class="grid">${cards}</div>`;
+    }
+
+    async function openMedia(mediaId) {
+      const root = document.getElementById("appRoot");
+      root.innerHTML = `<div class="empty-state">⏳ Ochilmoqda...</div>`;
+      try {
+        const data = await api(`/api/media/${mediaId}`);
+        state.detail = data;
+        state.currentEp = (data.episodes && data.episodes.length) ? data.episodes[0].episode_number : 1;
+        renderDetail();
+      } catch (e) {
+        if (e.data?.error === "vip_required") {
+          switchTab("vip");
+          showToast("🔒 Bu kontent faqat VIP obunachilar uchun!");
+        } else {
+          showToast("❌ Ochib bo'lmadi");
+          render();
+        }
+      }
+    }
+
+    function renderDetail() {
+      const root = document.getElementById("appRoot");
+      const { media, category_name, episodes, is_favorite, likes, dislikes } = state.detail;
+      const epNums = episodes.map(e => e.episode_number);
+      const idx = epNums.indexOf(state.currentEp);
+      const streamUrl = `/api/file/video/${media.id}?ep=${state.currentEp}&initData=${encodeURIComponent(initData)}`;
+
+      const epButtons = episodes.map(ep => `
+        <button class="ep-btn ${ep.episode_number === state.currentEp ? 'active' : ''}" onclick="selectEpisode(${ep.episode_number})">
+          ${escHtml(ep.title || (ep.episode_number + '-qism'))}
+        </button>`).join("");
+
+      const prevBtn = idx > 0
+        ? `<button class="btn sm secondary" onclick="selectEpisode(${epNums[idx - 1]})">⬅️ Oldingi</button>`
+        : "";
+      const nextBtn = idx >= 0 && idx + 1 < epNums.length
+        ? `<button class="btn sm secondary" onclick="selectEpisode(${epNums[idx + 1]})">Keyingi ➡️</button>`
+        : "";
+
+      root.innerHTML = `
+        <div class="row-gap" style="margin-bottom:10px;">
+          <button class="btn sm secondary" onclick="state.detail=null;render()">⬅️ Orqaga</button>
+          <span class="badge">${escHtml(category_name)}</span>
+          <span class="badge">🔑 #${escHtml(media.code)}</span>
+        </div>
+
+        <div class="player-box" id="playerBox">
+          <video id="videoPlayer" controls playsinline preload="metadata" src="${streamUrl}"></video>
+        </div>
+
+        <div class="panel">
+          <h3>${escHtml(media.title)}</h3>
+          <div style="color:var(--muted);font-size:13px;margin-bottom:10px;">
+            👁 ${media.views || 0} ko'rish • 📼 ${episodes.length} ta qism (${state.currentEp}-qism tanlangan)
+          </div>
+          ${media.description ? `<p style="font-size:13.5px;color:#d6dce8;margin:0 0 12px 0;">${escHtml(media.description)}</p>` : ""}
+
+          <div class="row-gap" style="margin-bottom:10px;">
+            ${prevBtn}
+            ${nextBtn}
+            <button class="btn sm" onclick="sendToChat(${media.id}, ${state.currentEp})">📩 Telegram chatga yuborish</button>
+          </div>
+
+          <div class="row-gap">
+            <button class="btn sm secondary" onclick="reactMedia(${media.id}, 1)">👍 <span id="likeCnt">${likes}</span></button>
+            <button class="btn sm secondary" onclick="reactMedia(${media.id}, -1)">👎 <span id="dislikeCnt">${dislikes}</span></button>
+            <button class="btn sm ${is_favorite ? 'danger' : 'secondary'}" id="favBtn" onclick="toggleFav(${media.id})">
+              ${is_favorite ? '💔 Sevimlidan olish' : '❤️ Sevimliga'}
+            </button>
+          </div>
+
+          ${episodes.length > 1 ? `<div style="margin-top:14px;font-weight:700;font-size:13.5px;">Qismlar:</div><div class="ep-grid">${epButtons}</div>` : ""}
+        </div>`;
+
+      const vid = document.getElementById("videoPlayer");
+      vid.addEventListener("error", () => {
+        document.getElementById("playerBox").innerHTML = `
+          <div class="player-fallback">
+            <div style="font-size:32px;margin-bottom:6px;">🎬</div>
+            <div style="font-weight:700;margin-bottom:6px;">Katta hajmli video (20MB+)</div>
+            <div style="color:var(--muted);font-size:13px;margin-bottom:12px;">
+              Telegram cheklovi sabab katta hajmli videolarni chat orqali HD sifatda tez ko'rishingiz mumkin.
+            </div>
+            <button class="btn" onclick="sendToChat(${media.id}, ${state.currentEp})">📲 Telegram chatda tomosha qilish</button>
+          </div>`;
+      });
+    }
+
+    function selectEpisode(epNum) {
+      state.currentEp = epNum;
+      renderDetail();
+    }
+
+    async function sendToChat(mediaId, epNum) {
+      try {
+        await api("/api/send_to_chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ media_id: mediaId, episode_number: epNum }),
+        });
+        showToast("✅ Video Telegram chatingizga yuborildi!");
+      } catch (e) {
+        showToast("❌ Yuborishda xatolik");
+      }
+    }
+
+    async function toggleFav(mediaId) {
+      const data = await api(`/api/media/${mediaId}/favorite`, { method: "POST" });
+      state.detail.is_favorite = data.is_favorite;
+      renderDetail();
+      showToast(data.is_favorite ? "❤️ Sevimlilarga qo'shildi" : "💔 Sevimlilardan olib tashlandi");
+    }
+
+    async function reactMedia(mediaId, val) {
+      const data = await api(`/api/media/${mediaId}/react`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ value: val }),
+      });
+      state.detail.likes = data.likes;
+      state.detail.dislikes = data.dislikes;
+      renderDetail();
+    }
+
+    function renderVipTab() {
+      const root = document.getElementById("appRoot");
+      const u = state.boot.user;
+      const plans = state.boot.vip_plans || [];
+      const pay = state.boot.payment || {};
+
+      const statusBox = u.is_vip
+        ? `<div style="color:var(--green);font-weight:700;">✅ VIP FAOL (${escHtml(u.vip_until)} gacha)</div>`
+        : `<div style="color:var(--muted);">❌ VIP faol emas</div>`;
+
+      const plansHtml = plans.map(p => `
+        <div class="plan-card ${state.selectedPlan === p.plan_key ? 'selected' : ''}" onclick="state.selectedPlan='${p.plan_key}';renderVipTab()">
+          <div>
+            <div style="font-weight:700;">👑 ${escHtml(p.name)}</div>
+            <div style="font-size:12.5px;color:var(--muted);">${p.days} kun • Obunasiz + 18+ VIP</div>
+          </div>
+          <div style="font-weight:800;color:var(--gold);">${escHtml(p.price_formatted)}</div>
+        </div>`).join("");
+
+      const selectedObj = plans.find(p => p.plan_key === state.selectedPlan);
+      const payHtml = selectedObj ? `
+        <div class="panel">
+          <h3>💳 To'lov: ${escHtml(selectedObj.name)} (${escHtml(selectedObj.price_formatted)})</h3>
+          <div style="font-size:13.5px;margin-bottom:10px;">
+            Karta: <b>${escHtml(pay.card)}</b><br/>
+            Egasi: <b>${escHtml(pay.owner)}</b>
+          </div>
+          <input class="field" type="file" id="receiptFile" accept="image/*,.pdf" />
+          <button class="btn gold" style="width:100%;" onclick="uploadReceipt('${selectedObj.plan_key}')">📸 To'lov chekini yuborish</button>
+        </div>` : "";
+
+      root.innerHTML = `
+        <div class="panel">
+          <h3>👑 VIP Obuna</h3>
+          ${statusBox}
+          <p style="color:var(--muted);font-size:13px;margin:8px 0 0 0;">
+            • Majburiy obunasiz foydalanish<br/>
+            • 🔞 18+ Kinolar va 🔞 18+ Animelar to'liq ochiladi
+          </p>
+        </div>
+        <div class="panel">
+          <h3>Tarifni tanlang:</h3>
+          ${plansHtml}
+        </div>
+        ${payHtml}
+        <div class="panel">
+          <h3>🎟 Promokod kiritish</h3>
+          <div class="row-gap">
+            <input class="field" style="margin:0;flex:1;" id="promoInput" placeholder="Promokod..." />
+            <button class="btn" onclick="redeemPromo()">Faollashtirish</button>
+          </div>
+        </div>`;
+    }
+
+    async function uploadReceipt(planKey) {
+      const inp = document.getElementById("receiptFile");
+      if (!inp.files || !inp.files.length) {
+        showToast("⚠️ Chek rasmini tanlang!");
+        return;
+      }
+      const fd = new FormData();
+      fd.append("plan_key", planKey);
+      fd.append("receipt", inp.files[0]);
+      try {
+        await api("/api/vip/receipt", { method: "POST", body: fd });
+        showToast("✅ Chek adminga yuborildi!");
+        state.selectedPlan = null;
+        renderVipTab();
+      } catch (e) {
+        showToast("❌ Yuborishda xatolik");
+      }
+    }
+
+    async function redeemPromo() {
+      const code = document.getElementById("promoInput").value.trim();
+      if (!code) return;
+      const res = await api("/api/promo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      showToast(res.message);
+      if (res.ok) await bootstrap();
+    }
+
+    async function renderAdminTab() {
+      const root = document.getElementById("appRoot");
+      root.innerHTML = `<div class="empty-state">⏳ Admin ma'lumotlari yuklanmoqda...</div>`;
+      const data = await api("/api/admin/overview");
+      const s = data.stats;
+
+      const planRows = data.plans.map(p => `
+        <div class="row-gap" style="margin-bottom:8px;">
+          <span style="min-width:120px;font-size:13px;font-weight:600;">${escHtml(p.name)}</span>
+          <input class="field" style="margin:0;flex:1;" id="price_${p.plan_key}" type="number" value="${p.price_uzs}" />
+          <button class="btn sm" onclick="saveVipPrice('${p.plan_key}')">Saqlash</button>
+        </div>`).join("");
+
+      const pendingRows = (data.pending_payments || []).map(p => `
+        <div class="plan-card">
+          <div>
+            <b>#${p.id}</b> • User <code>${p.user_id}</code><br/>
+            <span style="font-size:12px;color:var(--muted);">${p.days} kun • ${p.amount_uzs} so'm</span>
+          </div>
+          <div class="row-gap">
+            <button class="btn sm success" onclick="reviewPay(${p.id}, true)">✅</button>
+            <button class="btn sm danger" onclick="reviewPay(${p.id}, false)">❌</button>
+          </div>
+        </div>`).join("") || `<div style="color:var(--muted);font-size:13px;">Kutilayotgan to'lovlar yo'q</div>`;
+
+      root.innerHTML = `
+        <div class="panel">
+          <h3>📊 Statistika</h3>
+          <div style="font-size:13.5px;line-height:1.7;">
+            👥 Foydalanuvchilar: <b>${s.total_users}</b> (VIP: <b>${s.active_vips}</b>)<br/>
+            🎬 Kinolar: <b>${s.total_movies}</b> | 🍥 Animelar: <b>${s.total_animes}</b><br/>
+            🔞 18+ Kino: <b>${s.total_18_movies}</b> | 🔞 18+ Anime: <b>${s.total_18_animes}</b><br/>
+            👁 Jami ko'rishlar: <b>${s.total_views}</b>
+          </div>
+          <button class="btn sm secondary" style="margin-top:10px;" onclick="toggleMandatory()">
+            📢 Majburiy obuna: ${data.mandatory_sub_enabled ? 'YOQILGAN ✅' : 'OCHIQ ❌'}
+          </button>
+        </div>
+
+        <div class="panel">
+          <h3>🎁 VIP Sovg'a qilish</h3>
+          <input class="field" id="giftIdent" placeholder="User ID yoki @username" />
+          <div class="row-gap">
+            <input class="field" style="margin:0;flex:1;" id="giftDays" type="number" value="7" placeholder="Kun" />
+            <button class="btn gold" onclick="giftVip()">🎁 Sovg'a qilish</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>💎 VIP Narxlar & Karta</h3>
+          ${planRows}
+          <input class="field" id="admCard" value="${escHtml(data.payment_card)}" placeholder="Karta raqami" />
+          <input class="field" id="admOwner" value="${escHtml(data.payment_owner)}" placeholder="Karta egasi" />
+          <button class="btn" style="width:100%;" onclick="saveCard()">💳 Kartani saqlash</button>
+        </div>
+
+        <div class="panel">
+          <h3>💳 Kutilayotgan cheklar</h3>
+          ${pendingRows}
+        </div>`;
+    }
+
+    async function saveVipPrice(planKey) {
+      const price = document.getElementById("price_" + planKey).value;
+      await api("/api/admin/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "update_vip_price", plan_key: planKey, price_uzs: Number(price) }),
+      });
+      showToast("✅ Narx saqlandi!");
+      await bootstrap();
+    }
+
+    async function saveCard() {
+      await api("/api/admin/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "update_card",
+          card: document.getElementById("admCard").value,
+          owner: document.getElementById("admOwner").value,
+        }),
+      });
+      showToast("✅ Karta saqlandi!");
+    }
+
+    async function giftVip() {
+      try {
+        const res = await api("/api/admin/action", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "gift_vip",
+            identifier: document.getElementById("giftIdent").value,
+            days: Number(document.getElementById("giftDays").value || 7),
+          }),
+        });
+        showToast("🎁 VIP sovg'a qilindi (" + res.vip_until + ")");
+        renderAdminTab();
+      } catch (e) {
+        showToast("❌ " + (e.data?.error || "Foydalanuvchi topilmadi"));
+      }
+    }
+
+    async function reviewPay(pid, approve) {
+      await api("/api/admin/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "review_payment", payment_id: pid, approve }),
+      });
+      showToast(approve ? "✅ VIP tasdiqlandi!" : "❌ Rad etildi");
+      renderAdminTab();
+    }
+
+    async function toggleMandatory() {
+      await api("/api/admin/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "toggle_mandatory" }),
+      });
+      renderAdminTab();
+    }
+
+    bootstrap();
+  </script>
+</body>
+</html>
